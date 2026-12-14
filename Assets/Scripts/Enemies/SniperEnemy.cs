@@ -11,6 +11,13 @@ public class SniperEnemy : EnemyBase
     {
         base.Awake();
         initialRotation = transform.rotation;
+
+        if (agent != null && patrolSpeed <= 0f && chaseSpeed <= 0f)
+        {
+            agent.speed = 0f;
+            agent.updatePosition = false;
+            agent.updateRotation = false;
+        }
     }
 
     private void Reset()
@@ -41,7 +48,8 @@ public class SniperEnemy : EnemyBase
         StopAgent();
 
         float angleOffset = Mathf.Sin(Time.time * lookoutScanSpeed) * lookoutScanAngle;
-        transform.rotation = initialRotation * Quaternion.Euler(0f, angleOffset, 0f);
+        Quaternion targetScanRotation = initialRotation * Quaternion.Euler(0f, angleOffset, 0f);
+        transform.rotation = Quaternion.Slerp(transform.rotation, targetScanRotation, rotationSpeed * Time.deltaTime);
     }
 
     protected override void OnChaseState()

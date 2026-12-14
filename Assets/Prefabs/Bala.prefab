@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 8539952267353848190}
   - component: {fileID: 1753731196115127980}
   m_Layer: 0
-  m_Name: bala balita
+  m_Name: Bala
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

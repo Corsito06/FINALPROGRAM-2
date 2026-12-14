@@ -38,7 +38,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     protected NavMeshAgent agent;
     protected Collider enemyCollider;
+    protected Collider[] ownColliders;
     protected Transform playerTransform;
+    protected Collider playerCollider;
     protected EnemyState currentState = EnemyState.Patrulla;
     protected float currentHealth;
     protected int currentWaypointIndex;
@@ -53,6 +55,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     {
         agent = GetComponent<NavMeshAgent>();
         enemyCollider = GetComponent<Collider>();
+        ownColliders = GetComponentsInChildren<Collider>();
         currentHealth = maxHealth;
         guardPosition = transform.position;
     }
@@ -63,6 +66,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         if (playerObject != null)
         {
             playerTransform = playerObject.transform;
+            playerCollider = playerObject.GetComponent<Collider>();
         }
     }
 
@@ -236,7 +240,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             ? firePoint.position
             : transform.position + transform.forward * 1f + Vector3.up * 1.4f;
 
-        Vector3 targetPoint = playerTransform.position + Vector3.up * 1.0f;
+        Vector3 targetPoint = GetPlayerTargetPoint();
         Vector3 shootDirection = (targetPoint - spawnPos).normalized;
 
         GameObject bulletObject = Instantiate(bulletPrefab, spawnPos, Quaternion.LookRotation(shootDirection));
@@ -245,6 +249,28 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         {
             bullet.Initialize(bulletDamage, bulletSpeed, shootDirection, "Enemy", enemyCollider);
         }
+
+        Collider spawnedBulletCollider = bulletObject.GetComponent<Collider>();
+        if (spawnedBulletCollider != null && ownColliders != null)
+        {
+            for (int i = 0; i < ownColliders.Length; i++)
+            {
+                if (ownColliders[i] != null)
+                {
+                    Physics.IgnoreCollision(spawnedBulletCollider, ownColliders[i]);
+                }
+            }
+        }
+    }
+
+    protected Vector3 GetPlayerTargetPoint()
+    {
+        if (playerCollider != null)
+        {
+            return playerCollider.bounds.center;
+        }
+
+        return playerTransform.position + Vector3.up * 1.0f;
     }
 
     protected bool CanSeePlayer(bool ignoreVisionAngle)
@@ -255,7 +281,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         }
 
         Vector3 origin = eyePoint != null ? eyePoint.position : transform.position + Vector3.up * 1.5f;
-        Vector3 target = playerTransform.position + Vector3.up * 1.0f;
+        Vector3 target = GetPlayerTargetPoint();
         Vector3 direction = target - origin;
         float distance = direction.magnitude;
 
@@ -266,10 +292,14 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         if (!ignoreVisionAngle && visionAngle < 360f)
         {
-            float angle = Vector3.Angle(transform.forward, direction);
-            if (angle > visionAngle * 0.5f)
+            Vector3 flatDirection = new Vector3(direction.x, 0f, direction.z);
+            if (flatDirection.sqrMagnitude > 0.001f)
             {
-                return false;
+                float angle = Vector3.Angle(transform.forward, flatDirection.normalized);
+                if (angle > visionAngle * 0.5f)
+                {
+                    return false;
+                }
             }
         }
 
@@ -340,9 +370,15 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             agent.enabled = false;
         }
 
-        if (enemyCollider != null)
+        if (ownColliders != null)
         {
-            enemyCollider.enabled = false;
+            for (int i = 0; i < ownColliders.Length; i++)
+            {
+                if (ownColliders[i] != null)
+                {
+                    ownColliders[i].enabled = false;
+                }
+            }
         }
 
         SpawnRandomLoot();
