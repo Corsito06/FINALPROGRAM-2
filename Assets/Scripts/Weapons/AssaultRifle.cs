@@ -7,8 +7,8 @@ public class AssaultRifle : Weapon
         damage = 25f;
         fireCooldown = 0.12f;
         bulletSpeed = 75f;
-        magazineSize = 30;
-        startingReserveAmmo = 120;
-        reloadTime = 1.6f;
+        magazineSize = 15;
+        reloadTime = 1.5f;
+        infiniteMagazines = true;
     }
 }

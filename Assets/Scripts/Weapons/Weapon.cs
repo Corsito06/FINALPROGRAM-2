@@ -6,17 +6,16 @@ public abstract class Weapon : MonoBehaviour
     [SerializeField] protected string weaponName = "Arma";
     [SerializeField] protected bool isAutomatic = true;
     [SerializeField] protected float damage = 25f;
-    [SerializeField] protected float fireCooldown = 0.15f;
+    [SerializeField] protected float fireCooldown = 0.12f;
     [SerializeField] protected float bulletSpeed = 75f;
-    [SerializeField] protected int magazineSize = 30;
-    [SerializeField] protected int startingReserveAmmo = 120;
-    [SerializeField] protected float reloadTime = 1.8f;
+    [SerializeField] protected int magazineSize = 15;
+    [SerializeField] protected float reloadTime = 1.5f;
+    [SerializeField] protected bool infiniteMagazines = true;
     [SerializeField] protected GameObject bulletPrefab;
     [SerializeField] protected Transform firePoint;
     [SerializeField] protected LayerMask aimLayerMask = ~0;
 
     protected int currentAmmoInMag;
-    protected int reserveAmmo;
     protected bool canFire = true;
     protected bool isReloading;
     protected WeaponManager weaponManager;
@@ -26,7 +25,7 @@ public abstract class Weapon : MonoBehaviour
 
     public string WeaponName => weaponName;
     public int CurrentAmmoInMag => currentAmmoInMag;
-    public int ReserveAmmo => reserveAmmo;
+    public int MagazineSize => magazineSize;
     public bool IsReloading => isReloading;
 
     protected virtual void Awake()
@@ -41,6 +40,11 @@ public abstract class Weapon : MonoBehaviour
         InitializeWeapon();
     }
 
+    protected virtual void Start()
+    {
+        UpdateWeaponUI();
+    }
+
     public void InitializeWeapon()
     {
         if (isInitialized)
@@ -48,8 +52,17 @@ public abstract class Weapon : MonoBehaviour
             return;
         }
 
+        if (magazineSize <= 0)
+        {
+            magazineSize = 15;
+        }
+
+        if (reloadTime <= 0f)
+        {
+            reloadTime = 1.5f;
+        }
+
         currentAmmoInMag = magazineSize;
-        reserveAmmo = startingReserveAmmo;
         isInitialized = true;
     }
 
@@ -65,8 +78,6 @@ public abstract class Weapon : MonoBehaviour
             return;
         }
 
-        HandleAim();
-
         if (Input.GetKeyDown(KeyCode.R))
         {
             TryReload();
@@ -79,41 +90,11 @@ public abstract class Weapon : MonoBehaviour
         }
     }
 
-    protected virtual void HandleAim()
-    {
-    }
-
-    public virtual void ResetAim()
-    {
-    }
-
-    public virtual void OnSelect()
-    {
-        canFire = true;
-        isReloading = false;
-        ResetAim();
-        UpdateWeaponUI();
-    }
-
-    public virtual void OnDeselect()
-    {
-        StopAllCoroutines();
-        canFire = true;
-        isReloading = false;
-        ResetAim();
-
-        if (UIManager.Instance != null)
-        {
-            UIManager.Instance.SetReloading(false);
-        }
-    }
-
     protected virtual void OnDisable()
     {
         StopAllCoroutines();
         canFire = true;
         isReloading = false;
-        ResetAim();
 
         if (UIManager.Instance != null)
         {
@@ -130,17 +111,22 @@ public abstract class Weapon : MonoBehaviour
 
         if (currentAmmoInMag <= 0)
         {
-            if (reserveAmmo > 0)
-            {
-                TryReload();
-            }
+            TryReload();
             return;
         }
 
         currentAmmoInMag--;
         SpawnBullet();
         UpdateWeaponUI();
-        StartCoroutine(FireCooldownCoroutine());
+
+        if (currentAmmoInMag <= 0)
+        {
+            TryReload();
+        }
+        else
+        {
+            StartCoroutine(FireCooldownCoroutine());
+        }
     }
 
     protected virtual void SpawnBullet()
@@ -201,7 +187,7 @@ public abstract class Weapon : MonoBehaviour
 
     public void TryReload()
     {
-        if (isReloading || currentAmmoInMag >= magazineSize || reserveAmmo <= 0)
+        if (isReloading || !infiniteMagazines || currentAmmoInMag >= magazineSize)
         {
             return;
         }
@@ -209,23 +195,12 @@ public abstract class Weapon : MonoBehaviour
         StartCoroutine(ReloadCoroutine());
     }
 
-    public void AddReserveAmmo(int amount)
-    {
-        if (amount <= 0)
-        {
-            return;
-        }
-
-        reserveAmmo += amount;
-        UpdateWeaponUI();
-    }
-
     protected void UpdateWeaponUI()
     {
         if (UIManager.Instance != null && gameObject.activeInHierarchy)
         {
             UIManager.Instance.UpdateActiveWeapon(weaponName);
-            UIManager.Instance.UpdateAmmo(currentAmmoInMag, reserveAmmo);
+            UIManager.Instance.UpdateAmmo(currentAmmoInMag, magazineSize);
         }
     }
 
@@ -241,7 +216,6 @@ public abstract class Weapon : MonoBehaviour
     private IEnumerator ReloadCoroutine()
     {
         isReloading = true;
-        ResetAim();
 
         if (UIManager.Instance != null)
         {
@@ -250,11 +224,7 @@ public abstract class Weapon : MonoBehaviour
 
         yield return new WaitForSeconds(reloadTime);
 
-        int needed = magazineSize - currentAmmoInMag;
-        int amountToLoad = Mathf.Min(needed, reserveAmmo);
-        currentAmmoInMag += amountToLoad;
-        reserveAmmo -= amountToLoad;
-
+        currentAmmoInMag = magazineSize;
         isReloading = false;
         canFire = true;
 

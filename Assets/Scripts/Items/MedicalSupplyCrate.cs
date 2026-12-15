@@ -3,9 +3,11 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class MedicalSupplyCrate : MonoBehaviour
 {
-    [SerializeField] private float healAmount = 25f;
-    [SerializeField] private int bonusScore = 250;
-    [SerializeField] private bool collectOnTrigger = false;
+    [SerializeField] private float healAmount = 35f;
+    [SerializeField] private int bonusScore = 500;
+    [SerializeField] private float walkSpeedBonus = 1.5f;
+    [SerializeField] private float sprintSpeedBonus = 2f;
+    [SerializeField] private bool collectOnTrigger = true;
     [SerializeField] private bool destroyOnCollect = true;
 
     private bool isCollected;
@@ -51,9 +53,15 @@ public class MedicalSupplyCrate : MonoBehaviour
         if (player != null)
         {
             PlayerHealth playerHealth = player.GetComponentInParent<PlayerHealth>();
-            if (playerHealth != null)
+            if (playerHealth != null && healAmount > 0f)
             {
                 playerHealth.Heal(healAmount);
+            }
+
+            PlayerController playerController = player.GetComponentInParent<PlayerController>();
+            if (playerController != null)
+            {
+                playerController.IncreaseMovementSpeed(walkSpeedBonus, sprintSpeedBonus);
             }
         }
 

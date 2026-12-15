@@ -17,8 +17,10 @@ public class PlayerController : MonoBehaviour
     private Vector3 verticalVelocity;
     private float xRotation;
     private float adrenalineSpeedMultiplier = 1f;
-    private float sensitivityMultiplier = 1f;
     private Coroutine adrenalineCoroutine;
+
+    public float WalkSpeed => walkSpeed;
+    public float SprintSpeed => sprintSpeed;
 
     private void Awake()
     {
@@ -70,8 +72,8 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * sensitivityMultiplier * Time.deltaTime;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * sensitivityMultiplier * Time.deltaTime;
+        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
 
         xRotation -= mouseY;
         xRotation = Mathf.Clamp(xRotation, -maxLookAngle, maxLookAngle);
@@ -127,9 +129,10 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    public void SetSensitivityMultiplier(float multiplier)
+    public void IncreaseMovementSpeed(float walkBonus, float sprintBonus)
     {
-        sensitivityMultiplier = Mathf.Max(0.1f, multiplier);
+        walkSpeed = Mathf.Max(0.1f, walkSpeed + walkBonus);
+        sprintSpeed = Mathf.Max(walkSpeed, sprintSpeed + sprintBonus);
     }
 
     public void ActivateAdrenaline(float duration, float speedMultiplier, float fireRateMultiplier)
