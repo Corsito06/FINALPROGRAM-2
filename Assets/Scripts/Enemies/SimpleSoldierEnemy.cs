@@ -2,7 +2,7 @@ public class SimpleSoldierEnemy : EnemyBase
 {
     private void Reset()
     {
-        maxHealth = 75f;
+        maxHealth = 60f;
         moveSpeed = 3.8f;
         aggroRange = 0f;
         attackRange = 2f;

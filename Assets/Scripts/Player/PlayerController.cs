@@ -4,19 +4,26 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
-    [SerializeField] private Transform cameraTransform;
-    [SerializeField] private WeaponManager weaponManager;
-    [SerializeField] private float walkSpeed = 6f;
-    [SerializeField] private float sprintSpeed = 9.5f;
-    [SerializeField] private float jumpHeight = 1.5f;
-    [SerializeField] private float gravity = -19.62f;
-    [SerializeField] private float mouseSensitivity = 200f;
-    [SerializeField] private float maxLookAngle = 85f;
+    public Transform cameraTransform;
+    public WeaponManager weaponManager;
+    public float walkSpeed = 6f;
+    public float sprintSpeed = 9.5f;
+    public float jumpHeight = 1.5f;
+    public float gravity = -19.62f;
+    public float mouseSensitivity = 200f;
+    public float maxLookAngle = 85f;
+
+    public AudioSource footstepAudioSource;
+    public AudioClip[] grassFootstepClips;
+    public float walkStepInterval = 0.5f;
+    public float sprintStepInterval = 0.32f;
+    public float footstepVolume = 0.7f;
 
     private CharacterController characterController;
     private Vector3 verticalVelocity;
     private float xRotation;
     private float adrenalineSpeedMultiplier = 1f;
+    private float footstepTimer = 0.08f;
     private Coroutine adrenalineCoroutine;
 
     public float WalkSpeed => walkSpeed;
@@ -29,6 +36,16 @@ public class PlayerController : MonoBehaviour
         if (weaponManager == null)
         {
             weaponManager = GetComponentInChildren<WeaponManager>();
+        }
+
+        if (footstepAudioSource == null)
+        {
+            footstepAudioSource = GetComponent<AudioSource>();
+            if (footstepAudioSource == null)
+            {
+                footstepAudioSource = gameObject.AddComponent<AudioSource>();
+                footstepAudioSource.playOnAwake = false;
+            }
         }
     }
 
@@ -109,6 +126,48 @@ public class PlayerController : MonoBehaviour
 
         verticalVelocity.y += gravity * Time.deltaTime;
         characterController.Move(verticalVelocity * Time.deltaTime);
+
+        HandleFootsteps(moveDirection.sqrMagnitude > 0.01f, isSprinting);
+    }
+
+    private void HandleFootsteps(bool hasMoveInput, bool isSprinting)
+    {
+        Vector3 horizontalVelocity = new Vector3(characterController.velocity.x, 0f, characterController.velocity.z);
+        bool isMovingOnGround = characterController.isGrounded && hasMoveInput && horizontalVelocity.sqrMagnitude > 0.1f;
+
+        if (!isMovingOnGround)
+        {
+            footstepTimer = 0.08f;
+            return;
+        }
+
+        float interval = isSprinting ? sprintStepInterval : walkStepInterval;
+        if (footstepTimer > interval)
+        {
+            footstepTimer = interval;
+        }
+
+        footstepTimer -= Time.deltaTime;
+        if (footstepTimer <= 0f)
+        {
+            PlayFootstep();
+            footstepTimer = interval;
+        }
+    }
+
+    private void PlayFootstep()
+    {
+        if (footstepAudioSource == null || grassFootstepClips == null || grassFootstepClips.Length == 0)
+        {
+            return;
+        }
+
+        int randomIndex = Random.Range(0, grassFootstepClips.Length);
+        AudioClip clip = grassFootstepClips[randomIndex];
+        if (clip != null)
+        {
+            footstepAudioSource.PlayOneShot(clip, footstepVolume);
+        }
     }
 
     public void SetCursorLocked(bool locked)

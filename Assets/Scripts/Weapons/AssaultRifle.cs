@@ -1,5 +1,31 @@
+using UnityEngine;
+
 public class AssaultRifle : Weapon
 {
+    public AudioSource audioSource;
+    public AudioClip shootClip;
+    public AudioClip reloadClip;
+    public Vector3 reloadTiltEuler = new Vector3(28f, 0f, -22f);
+    public float reloadTiltSpeed = 10f;
+
+    private Quaternion originalLocalRotation;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        originalLocalRotation = transform.localRotation;
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+            }
+        }
+    }
+
     private void Reset()
     {
         weaponName = "Fusil de Asalto";
@@ -10,5 +36,43 @@ public class AssaultRifle : Weapon
         magazineSize = 15;
         reloadTime = 1.5f;
         infiniteMagazines = true;
+    }
+
+    protected override void Update()
+    {
+        base.Update();
+
+        if (GameManager.Instance != null && !GameManager.Instance.IsPlaying)
+        {
+            return;
+        }
+
+        Quaternion targetRotation = isReloading
+            ? originalLocalRotation * Quaternion.Euler(reloadTiltEuler)
+            : originalLocalRotation;
+
+        transform.localRotation = Quaternion.Slerp(transform.localRotation, targetRotation, reloadTiltSpeed * Time.deltaTime);
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        transform.localRotation = originalLocalRotation;
+    }
+
+    protected override void OnShotFired()
+    {
+        if (audioSource != null && shootClip != null)
+        {
+            audioSource.PlayOneShot(shootClip);
+        }
+    }
+
+    protected override void OnReloadStarted()
+    {
+        if (audioSource != null && reloadClip != null)
+        {
+            audioSource.PlayOneShot(reloadClip);
+        }
     }
 }

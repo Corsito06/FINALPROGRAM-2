@@ -2,8 +2,8 @@ using UnityEngine;
 
 public class MedkitPickup : CollectibleItem
 {
-    [SerializeField] private float healAmount = 8f;
-    [SerializeField] private bool collectWhenFullHealth = true;
+    public float healAmount = 8f;
+    public bool collectWhenFullHealth = true;
 
     private void Reset()
     {

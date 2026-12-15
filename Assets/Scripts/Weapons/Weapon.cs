@@ -3,17 +3,17 @@ using UnityEngine;
 
 public abstract class Weapon : MonoBehaviour
 {
-    [SerializeField] protected string weaponName = "Arma";
-    [SerializeField] protected bool isAutomatic = true;
-    [SerializeField] protected float damage = 25f;
-    [SerializeField] protected float fireCooldown = 0.12f;
-    [SerializeField] protected float bulletSpeed = 75f;
-    [SerializeField] protected int magazineSize = 15;
-    [SerializeField] protected float reloadTime = 1.5f;
-    [SerializeField] protected bool infiniteMagazines = true;
-    [SerializeField] protected GameObject bulletPrefab;
-    [SerializeField] protected Transform firePoint;
-    [SerializeField] protected LayerMask aimLayerMask = ~0;
+    public string weaponName = "Arma";
+    public bool isAutomatic = true;
+    public float damage = 25f;
+    public float fireCooldown = 0.12f;
+    public float bulletSpeed = 75f;
+    public int magazineSize = 15;
+    public float reloadTime = 1.5f;
+    public bool infiniteMagazines = true;
+    public GameObject bulletPrefab;
+    public Transform firePoint;
+    public LayerMask aimLayerMask = ~0;
 
     protected int currentAmmoInMag;
     protected bool canFire = true;
@@ -95,6 +95,7 @@ public abstract class Weapon : MonoBehaviour
         StopAllCoroutines();
         canFire = true;
         isReloading = false;
+        OnReloadFinished();
 
         if (UIManager.Instance != null)
         {
@@ -117,6 +118,7 @@ public abstract class Weapon : MonoBehaviour
 
         currentAmmoInMag--;
         SpawnBullet();
+        OnShotFired();
         UpdateWeaponUI();
 
         if (currentAmmoInMag <= 0)
@@ -127,6 +129,18 @@ public abstract class Weapon : MonoBehaviour
         {
             StartCoroutine(FireCooldownCoroutine());
         }
+    }
+
+    protected virtual void OnShotFired()
+    {
+    }
+
+    protected virtual void OnReloadStarted()
+    {
+    }
+
+    protected virtual void OnReloadFinished()
+    {
     }
 
     protected virtual void SpawnBullet()
@@ -216,6 +230,7 @@ public abstract class Weapon : MonoBehaviour
     private IEnumerator ReloadCoroutine()
     {
         isReloading = true;
+        OnReloadStarted();
 
         if (UIManager.Instance != null)
         {
@@ -227,6 +242,7 @@ public abstract class Weapon : MonoBehaviour
         currentAmmoInMag = magazineSize;
         isReloading = false;
         canFire = true;
+        OnReloadFinished();
 
         if (UIManager.Instance != null)
         {

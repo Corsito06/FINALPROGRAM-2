@@ -14,6 +14,9 @@ public enum EnemyState
 [RequireComponent(typeof(NavMeshAgent))]
 public abstract class EnemyBase : MonoBehaviour, IDamageable
 {
+    private const string SpeedParamName = "Speed";
+    private const string AttackParamName = "Attack";
+
     private static readonly List<EnemyBase> ActiveEnemies = new List<EnemyBase>();
 
     public static int ActiveEnemyCount
@@ -25,22 +28,28 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         }
     }
 
-    [SerializeField] protected float maxHealth = 75f;
-    [SerializeField] protected float moveSpeed = 3.8f;
-    [SerializeField] protected float rotationSpeed = 8f;
-    [SerializeField] protected float aggroRange = 0f;
-    [SerializeField] protected float loseAggroRange = 35f;
-    [SerializeField] protected float attackRange = 2f;
-    [SerializeField] protected float meleeDamage = 10f;
-    [SerializeField] protected float attackCooldown = 1.2f;
-    [SerializeField] protected int scoreValue = 100;
-    [SerializeField] protected float lootSpawnHeight = 0.5f;
-    [SerializeField] protected float destroyDelay = 0.3f;
-    [SerializeField] protected GameObject[] lootPrefabs;
+    public float maxHealth = 75f;
+    public float moveSpeed = 3.8f;
+    public float rotationSpeed = 8f;
+    public float aggroRange = 0f;
+    public float loseAggroRange = 35f;
+    public float attackRange = 2f;
+    public float meleeDamage = 10f;
+    public float attackCooldown = 1.2f;
+    public int scoreValue = 100;
+    public float lootSpawnHeight = 0.5f;
+    public float destroyDelay = 0.3f;
+
+    public Animator animator;
+    public AudioSource audioSource;
+    public AudioClip attackClip;
+    public GameObject dropPrefab;
+    public GameObject[] lootPrefabs;
 
     protected NavMeshAgent agent;
     protected Collider[] ownColliders;
     protected Transform playerTransform;
+    protected PlayerHealth playerHealth;
     protected IDamageable playerDamageable;
     protected EnemyState currentState = EnemyState.Patrulla;
     protected float currentHealth;
@@ -48,12 +57,31 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     protected bool isProvoked;
     protected Vector3 guardPosition;
 
+    private bool hasSpeedParameter;
+    private bool hasAttackParameter;
+
     public EnemyState CurrentState => currentState;
 
     protected virtual void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         ownColliders = GetComponentsInChildren<Collider>();
+
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>();
+        }
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+            }
+        }
+
         currentHealth = maxHealth;
         guardPosition = transform.position;
     }
@@ -73,10 +101,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     protected virtual void Start()
     {
+        CacheAnimatorParameters();
+
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
         if (playerObject != null)
         {
             playerTransform = playerObject.transform;
+            playerHealth = playerObject.GetComponent<PlayerHealth>();
             playerDamageable = playerObject.GetComponent<IDamageable>();
         }
 
@@ -89,6 +120,30 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         currentState = aggroRange <= 0f ? EnemyState.Persecucion : EnemyState.Patrulla;
     }
 
+    private void CacheAnimatorParameters()
+    {
+        hasSpeedParameter = false;
+        hasAttackParameter = false;
+
+        if (animator == null || animator.runtimeAnimatorController == null)
+        {
+            return;
+        }
+
+        AnimatorControllerParameter[] parameters = animator.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].name == SpeedParamName && parameters[i].type == AnimatorControllerParameterType.Float)
+            {
+                hasSpeedParameter = true;
+            }
+            else if (parameters[i].name == AttackParamName && parameters[i].type == AnimatorControllerParameterType.Trigger)
+            {
+                hasAttackParameter = true;
+            }
+        }
+    }
+
     protected virtual void Update()
     {
         if (currentState == EnemyState.Muerto)
@@ -99,6 +154,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         if (GameManager.Instance != null && !GameManager.Instance.IsPlaying)
         {
             StopAgent();
+            UpdateAnimatorSpeed(0f);
             return;
         }
 
@@ -115,6 +171,17 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
                 break;
             case EnemyState.Muerto:
                 break;
+        }
+
+        float currentSpeed = agent != null && agent.enabled ? agent.velocity.magnitude : 0f;
+        UpdateAnimatorSpeed(currentSpeed);
+    }
+
+    private void UpdateAnimatorSpeed(float speed)
+    {
+        if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null && hasSpeedParameter)
+        {
+            animator.SetFloat(SpeedParamName, speed);
         }
     }
 
@@ -201,7 +268,21 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     protected virtual void PerformMeleeAttack()
     {
-        if (playerDamageable != null)
+        if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null && hasAttackParameter)
+        {
+            animator.SetTrigger(AttackParamName);
+        }
+
+        if (audioSource != null && attackClip != null)
+        {
+            audioSource.PlayOneShot(attackClip);
+        }
+
+        if (playerHealth != null)
+        {
+            playerHealth.TakeDamage(meleeDamage);
+        }
+        else if (playerDamageable != null)
         {
             playerDamageable.TakeDamage(meleeDamage);
         }
@@ -269,6 +350,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         ActiveEnemies.Remove(this);
         StopAllCoroutines();
         StopAgent();
+        UpdateAnimatorSpeed(0f);
 
         if (agent != null)
         {
@@ -286,7 +368,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             }
         }
 
-        SpawnRandomLoot();
+        SpawnLoot();
 
         if (GameManager.Instance != null)
         {
@@ -296,8 +378,14 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         Destroy(gameObject, destroyDelay);
     }
 
-    private void SpawnRandomLoot()
+    private void SpawnLoot()
     {
+        if (dropPrefab != null)
+        {
+            Instantiate(dropPrefab, transform.position + Vector3.up * lootSpawnHeight, Quaternion.identity);
+            return;
+        }
+
         if (lootPrefabs == null || lootPrefabs.Length == 0)
         {
             return;

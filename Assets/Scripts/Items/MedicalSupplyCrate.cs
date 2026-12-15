@@ -3,12 +3,12 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public class MedicalSupplyCrate : MonoBehaviour
 {
-    [SerializeField] private float healAmount = 35f;
-    [SerializeField] private int bonusScore = 500;
-    [SerializeField] private float walkSpeedBonus = 1.5f;
-    [SerializeField] private float sprintSpeedBonus = 2f;
-    [SerializeField] private bool collectOnTrigger = true;
-    [SerializeField] private bool destroyOnCollect = true;
+    public float healAmount = 35f;
+    public int bonusScore = 500;
+    public float walkSpeedBonus = 1.5f;
+    public float sprintSpeedBonus = 2f;
+    public bool collectOnTrigger = true;
+    public bool destroyOnCollect = true;
 
     private bool isCollected;
 

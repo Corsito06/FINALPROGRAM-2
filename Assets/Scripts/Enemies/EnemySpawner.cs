@@ -5,13 +5,13 @@ using UnityEngine.AI;
 
 public class EnemySpawner : MonoBehaviour
 {
-    [SerializeField] private GameObject enemyPrefab;
-    [SerializeField] private Transform spawnPoint;
-    [SerializeField] private float initialDelay = 1.5f;
-    [SerializeField] private float spawnInterval = 5f;
-    [SerializeField] private int maxAliveEnemies = 4;
-    [SerializeField] private int maxGlobalEnemies = 0;
-    [SerializeField] private float spawnRadius = 1.5f;
+    public GameObject enemyPrefab;
+    public Transform spawnPoint;
+    public float initialDelay = 1.5f;
+    public float spawnInterval = 5f;
+    public int maxAliveEnemies = 4;
+    public int maxGlobalEnemies = 0;
+    public float spawnRadius = 0f;
 
     private readonly List<GameObject> spawnedEnemies = new List<GameObject>();
 
@@ -31,6 +31,11 @@ public class EnemySpawner : MonoBehaviour
 
     private IEnumerator SpawnRoutine()
     {
+        while (GameManager.Instance != null && !GameManager.Instance.IsPlaying)
+        {
+            yield return null;
+        }
+
         if (initialDelay > 0f)
         {
             yield return new WaitForSeconds(initialDelay);
