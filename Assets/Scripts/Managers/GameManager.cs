@@ -5,6 +5,7 @@ public enum GameState
 {
     Menu,
     Jugando,
+    Pausa,
     Victoria,
     Derrota
 }
@@ -33,6 +34,7 @@ public class GameManager : MonoBehaviour
 
     public GameState CurrentState => currentState;
     public bool IsPlaying => currentState == GameState.Jugando;
+    public bool IsPaused => currentState == GameState.Pausa;
     public int CurrentScore => currentScore;
     public int CratesCollected => cratesCollected;
     public int TotalCratesRequired => totalCratesRequired;
@@ -65,6 +67,21 @@ public class GameManager : MonoBehaviour
         {
             skipMenuOnReload = false;
             PlayGame();
+        }
+    }
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (currentState == GameState.Jugando)
+            {
+                PauseGame();
+            }
+            else if (currentState == GameState.Pausa)
+            {
+                ResumeGame();
+            }
         }
     }
 
@@ -108,6 +125,40 @@ public class GameManager : MonoBehaviour
             UIManager.Instance.UpdateScore(currentScore);
             UIManager.Instance.UpdateCrates(cratesCollected, totalCratesRequired);
             UIManager.Instance.UpdatePersistentStats(highScore, totalKills, totalCratesAllTime);
+        }
+    }
+
+    public void PauseGame()
+    {
+        if (currentState != GameState.Jugando)
+        {
+            return;
+        }
+
+        currentState = GameState.Pausa;
+        Time.timeScale = 0f;
+        SetCursorLocked(false);
+
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.ShowPauseScreen();
+        }
+    }
+
+    public void ResumeGame()
+    {
+        if (currentState != GameState.Pausa)
+        {
+            return;
+        }
+
+        currentState = GameState.Jugando;
+        Time.timeScale = 1f;
+        SetCursorLocked(true);
+
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.ShowHudScreen();
         }
     }
 
@@ -175,6 +226,11 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    public void CollectImportantMedkit(int bonusPoints)
+    {
+        CollectCrate(bonusPoints);
+    }
+
     public void TriggerVictory()
     {
         if (currentState != GameState.Jugando)
@@ -189,6 +245,7 @@ public class GameManager : MonoBehaviour
 
         if (UIManager.Instance != null)
         {
+            UIManager.Instance.UpdateScore(currentScore);
             UIManager.Instance.ShowVictoryScreen();
             UIManager.Instance.UpdatePersistentStats(highScore, totalKills, totalCratesAllTime);
         }
@@ -208,6 +265,7 @@ public class GameManager : MonoBehaviour
 
         if (UIManager.Instance != null)
         {
+            UIManager.Instance.UpdateScore(currentScore);
             UIManager.Instance.ShowDefeatScreen();
             UIManager.Instance.UpdatePersistentStats(highScore, totalKills, totalCratesAllTime);
         }
@@ -233,6 +291,12 @@ public class GameManager : MonoBehaviour
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
+    }
+
+    public void QuitGame()
+    {
+        SavePlayerPrefs();
+        Application.Quit();
     }
 
     public void SetCursorLocked(bool locked)

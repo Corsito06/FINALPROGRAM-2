@@ -200,7 +200,7 @@ public abstract class Weapon : MonoBehaviour
         if (UIManager.Instance != null && gameObject.activeInHierarchy)
         {
             UIManager.Instance.UpdateActiveWeapon(weaponName);
-            UIManager.Instance.UpdateAmmo(currentAmmoInMag, magazineSize);
+            UIManager.Instance.UpdateAmmo(currentAmmoInMag, magazineSize, infiniteMagazines);
         }
     }
 
@@ -219,7 +219,7 @@ public abstract class Weapon : MonoBehaviour
 
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.SetReloading(true);
+            UIManager.Instance.SetReloading(true, reloadTime);
         }
 
         yield return new WaitForSeconds(reloadTime);
@@ -230,7 +230,7 @@ public abstract class Weapon : MonoBehaviour
 
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.SetReloading(false);
+            UIManager.Instance.SetReloading(false, reloadTime);
         }
 
         UpdateWeaponUI();

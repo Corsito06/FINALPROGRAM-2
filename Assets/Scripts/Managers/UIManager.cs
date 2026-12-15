@@ -1,32 +1,49 @@
-using TMPro;
+using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
 {
     public static UIManager Instance { get; private set; }
 
-    [SerializeField] private GameObject startPanel;
-    [SerializeField] private GameObject hudPanel;
-    [SerializeField] private GameObject victoryPanel;
-    [SerializeField] private GameObject defeatPanel;
+    [SerializeField] private GameObject panelMenuInicio;
+    [SerializeField] private GameObject subPanelMenuPrincipal;
+    [SerializeField] private GameObject subPanelCreditos;
+    [SerializeField] private GameObject subPanelControles;
+    [SerializeField] private GameObject panelPausa;
+    [SerializeField] private GameObject panelHUD;
+    [SerializeField] private GameObject panelVictoria;
+    [SerializeField] private GameObject panelDerrota;
     [SerializeField] private GameObject interactPromptPanel;
     [SerializeField] private GameObject adrenalineIndicator;
 
     [SerializeField] private Slider healthSlider;
     [SerializeField] private Image healthFillImage;
-    [SerializeField] private TMP_Text healthText;
-    [SerializeField] private TMP_Text ammoText;
-    [SerializeField] private TMP_Text activeWeaponText;
-    [SerializeField] private TMP_Text scoreText;
-    [SerializeField] private TMP_Text finalScoreText;
-    [SerializeField] private TMP_Text cratesText;
-    [SerializeField] private TMP_Text highScoreText;
-    [SerializeField] private TMP_Text totalKillsText;
-    [SerializeField] private TMP_Text totalCratesText;
-    [SerializeField] private TMP_Text reloadingText;
+    [SerializeField] private Text healthText;
+    [SerializeField] private Text ammoText;
+    [SerializeField] private Text lowAmmoWarningText;
+    [SerializeField] private int lowAmmoThreshold = 4;
+    [SerializeField] private Text reloadingText;
+    [SerializeField] private Text activeWeaponText;
+    [SerializeField] private Text scoreText;
+    [SerializeField] private Text cratesText;
+    [SerializeField] private Text victoryMessageText;
+    [SerializeField] private Text victoryScoreText;
+    [SerializeField] private Text defeatScoreText;
+    [SerializeField] private Text highScoreText;
+    [SerializeField] private Text totalKillsText;
+    [SerializeField] private Text totalCratesText;
 
-    public bool HasStartPanel => startPanel != null;
+    [SerializeField] private UnityEvent onReloadStarted;
+    [SerializeField] private UnityEvent onReloadFinished;
+
+    private bool isCurrentlyReloading;
+
+    public event Action<float> OnReloadAnimationStart;
+    public event Action OnReloadAnimationEnd;
+
+    public bool HasStartPanel => panelMenuInicio != null;
 
     private void Awake()
     {
@@ -39,39 +56,79 @@ public class UIManager : MonoBehaviour
         Instance = this;
     }
 
-    private void SetPanels(bool start, bool hud, bool victory, bool defeat)
+    private void SetPanels(bool start, bool pause, bool hud, bool victory, bool defeat)
     {
-        if (startPanel != null) startPanel.SetActive(start);
-        if (hudPanel != null) hudPanel.SetActive(hud);
-        if (victoryPanel != null) victoryPanel.SetActive(victory);
-        if (defeatPanel != null) defeatPanel.SetActive(defeat);
+        if (panelMenuInicio != null) panelMenuInicio.SetActive(start);
+        if (panelPausa != null) panelPausa.SetActive(pause);
+        if (panelHUD != null) panelHUD.SetActive(hud);
+        if (panelVictoria != null) panelVictoria.SetActive(victory);
+        if (panelDerrota != null) panelDerrota.SetActive(defeat);
+
+        if (start)
+        {
+            ShowMainMenuSubpanel();
+        }
 
         if (!hud)
         {
             SetInteractPrompt(false);
             SetAdrenalineActive(false);
-            SetReloading(false);
+            if (!pause)
+            {
+                SetReloading(false);
+            }
         }
     }
 
     public void ShowStartScreen()
     {
-        SetPanels(true, false, false, false);
+        SetPanels(true, false, false, false, false);
+    }
+
+    public void ShowPauseScreen()
+    {
+        SetPanels(false, true, false, false, false);
     }
 
     public void ShowHudScreen()
     {
-        SetPanels(false, true, false, false);
+        SetPanels(false, false, true, false, false);
     }
 
     public void ShowVictoryScreen()
     {
-        SetPanels(false, false, true, false);
+        if (victoryMessageText != null)
+        {
+            victoryMessageText.text = "¡Felicidades! Recogiste todos los botiquines";
+        }
+
+        SetPanels(false, false, false, true, false);
     }
 
     public void ShowDefeatScreen()
     {
-        SetPanels(false, false, false, true);
+        SetPanels(false, false, false, false, true);
+    }
+
+    public void ShowMainMenuSubpanel()
+    {
+        if (subPanelMenuPrincipal != null) subPanelMenuPrincipal.SetActive(true);
+        if (subPanelCreditos != null) subPanelCreditos.SetActive(false);
+        if (subPanelControles != null) subPanelControles.SetActive(false);
+    }
+
+    public void ShowCreditsSubpanel()
+    {
+        if (subPanelMenuPrincipal != null) subPanelMenuPrincipal.SetActive(false);
+        if (subPanelCreditos != null) subPanelCreditos.SetActive(true);
+        if (subPanelControles != null) subPanelControles.SetActive(false);
+    }
+
+    public void ShowControlsSubpanel()
+    {
+        if (subPanelMenuPrincipal != null) subPanelMenuPrincipal.SetActive(false);
+        if (subPanelCreditos != null) subPanelCreditos.SetActive(false);
+        if (subPanelControles != null) subPanelControles.SetActive(true);
     }
 
     public void UpdateHealth(float currentHealth, float maxHealth)
@@ -96,11 +153,23 @@ public class UIManager : MonoBehaviour
         }
     }
 
-    public void UpdateAmmo(int currentInMag, int reserveAmmo)
+    public void UpdateAmmo(int currentInMag, int maxInMag)
+    {
+        UpdateAmmo(currentInMag, maxInMag, true);
+    }
+
+    public void UpdateAmmo(int currentInMag, int maxInMag, bool isInfinite)
     {
         if (ammoText != null)
         {
-            ammoText.text = $"{currentInMag} / {reserveAmmo}";
+            ammoText.text = isInfinite ? $"{currentInMag} / \u221e" : $"{currentInMag} / {maxInMag}";
+        }
+
+        bool showLowAmmo = !isCurrentlyReloading && currentInMag > 0 && currentInMag <= lowAmmoThreshold;
+        if (lowAmmoWarningText != null)
+        {
+            lowAmmoWarningText.text = "Poca munición";
+            lowAmmoWarningText.gameObject.SetActive(showLowAmmo);
         }
     }
 
@@ -116,12 +185,17 @@ public class UIManager : MonoBehaviour
     {
         if (scoreText != null)
         {
-            scoreText.text = $"Puntaje: {score}";
+            scoreText.text = $"Puntos: {score}";
         }
 
-        if (finalScoreText != null)
+        if (victoryScoreText != null)
         {
-            finalScoreText.text = $"Puntaje Final: {score}";
+            victoryScoreText.text = $"Puntos finales: {score}";
+        }
+
+        if (defeatScoreText != null)
+        {
+            defeatScoreText.text = $"Puntos finales: {score}";
         }
     }
 
@@ -129,8 +203,13 @@ public class UIManager : MonoBehaviour
     {
         if (cratesText != null)
         {
-            cratesText.text = $"Cajas: {collected}/{required}";
+            cratesText.text = $"Botiquines: {collected} / {required}";
         }
+    }
+
+    public void UpdateMedkits(int collected, int required)
+    {
+        UpdateCrates(collected, required);
     }
 
     public void UpdatePersistentStats(int highScore, int totalKills, int totalCrates)
@@ -147,7 +226,7 @@ public class UIManager : MonoBehaviour
 
         if (totalCratesText != null)
         {
-            totalCratesText.text = $"Cajas Totales: {totalCrates}";
+            totalCratesText.text = $"Botiquines Totales: {totalCrates}";
         }
     }
 
@@ -169,9 +248,42 @@ public class UIManager : MonoBehaviour
 
     public void SetReloading(bool isReloading)
     {
+        SetReloading(isReloading, 1.5f);
+    }
+
+    public void SetReloading(bool isReloading, float reloadDuration)
+    {
+        bool stateChanged = isCurrentlyReloading != isReloading;
+        isCurrentlyReloading = isReloading;
+
         if (reloadingText != null)
         {
+            reloadingText.text = "Recargando...";
             reloadingText.gameObject.SetActive(isReloading);
+        }
+
+        if (isReloading && lowAmmoWarningText != null)
+        {
+            lowAmmoWarningText.gameObject.SetActive(false);
+        }
+
+        if (stateChanged)
+        {
+            TriggerReloadAnimation(isReloading, reloadDuration);
+        }
+    }
+
+    public void TriggerReloadAnimation(bool isReloading, float reloadDuration = 1.5f)
+    {
+        if (isReloading)
+        {
+            OnReloadAnimationStart?.Invoke(reloadDuration);
+            onReloadStarted?.Invoke();
+        }
+        else
+        {
+            OnReloadAnimationEnd?.Invoke();
+            onReloadFinished?.Invoke();
         }
     }
 
@@ -180,6 +292,29 @@ public class UIManager : MonoBehaviour
         if (GameManager.Instance != null)
         {
             GameManager.Instance.PlayGame();
+        }
+    }
+
+    public void OnOpenCreditsButtonPressed()
+    {
+        ShowCreditsSubpanel();
+    }
+
+    public void OnOpenControlsButtonPressed()
+    {
+        ShowControlsSubpanel();
+    }
+
+    public void OnBackToMainMenuSubpanelButtonPressed()
+    {
+        ShowMainMenuSubpanel();
+    }
+
+    public void OnResumeButtonPressed()
+    {
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.ResumeGame();
         }
     }
 
@@ -196,6 +331,18 @@ public class UIManager : MonoBehaviour
         if (GameManager.Instance != null)
         {
             GameManager.Instance.ReturnToMenu();
+        }
+    }
+
+    public void OnQuitButtonPressed()
+    {
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.QuitGame();
+        }
+        else
+        {
+            Application.Quit();
         }
     }
 }

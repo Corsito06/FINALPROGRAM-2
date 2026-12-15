@@ -54,12 +54,7 @@ public class PlayerController : MonoBehaviour
 
     private void HandleCursorToggle()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            bool shouldLock = Cursor.lockState != CursorLockMode.Locked;
-            SetCursorLocked(shouldLock);
-        }
-        else if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+        if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
         {
             SetCursorLocked(true);
         }
