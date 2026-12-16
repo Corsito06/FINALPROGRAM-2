@@ -8,7 +8,7 @@ public class HeavyGuardEnemy : EnemyBase
         loseAggroRange = 35f;
         attackRange = 2.6f;
         meleeDamage = 25f;
-        attackCooldown = 1.4f;
+        attackCooldown = 2.5f;
         scoreValue = 300;
     }
 }

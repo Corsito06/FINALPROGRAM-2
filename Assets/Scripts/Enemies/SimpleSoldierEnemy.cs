@@ -7,7 +7,7 @@ public class SimpleSoldierEnemy : EnemyBase
         aggroRange = 0f;
         attackRange = 2f;
         meleeDamage = 10f;
-        attackCooldown = 1.2f;
+        attackCooldown = 2.5f;
         scoreValue = 100;
     }
 }
