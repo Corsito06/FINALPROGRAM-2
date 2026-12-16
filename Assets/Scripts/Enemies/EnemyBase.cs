@@ -72,9 +72,15 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     public EnemyState CurrentState => currentState;
 
+    protected virtual void Reset()
+    {
+        EnsureEnemyCollider();
+    }
+
     protected virtual void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        EnsureEnemyCollider();
         ownColliders = GetComponentsInChildren<Collider>();
 
         if (animator == null)
@@ -95,6 +101,21 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         currentHealth = maxHealth;
         guardPosition = transform.position;
+    }
+
+    private void EnsureEnemyCollider()
+    {
+        if (GetComponentInChildren<Collider>() != null)
+        {
+            return;
+        }
+
+        CapsuleCollider enemyCollider = gameObject.AddComponent<CapsuleCollider>();
+        enemyCollider.center = new Vector3(0f, 0.9f, 0f);
+        enemyCollider.height = 1.8f;
+        enemyCollider.radius = 0.45f;
+        enemyCollider.direction = 1;
+        enemyCollider.isTrigger = false;
     }
 
     protected virtual void OnEnable()

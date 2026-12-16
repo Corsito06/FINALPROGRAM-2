@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 164974413413493442}
   - component: {fileID: 2715367192615640584}
   - component: {fileID: 855059763216381414}
+  - component: {fileID: -3991166927347070710}
   m_Layer: 0
   m_Name: MedBook
   m_TagString: Untagged
@@ -105,3 +106,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.22346193, y: 0.30475944, z: 0.07355485}
   m_Center: {x: 0.009595782, y: 0.14950228, z: 0.0013341829}
+--- !u!114 &-3991166927347070710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4516565493690499037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a7094a99aad8fc438eec5382bddcc3f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rotationSpeed: 60
+  healAmount: 8
+  collectWhenFullHealth: 1

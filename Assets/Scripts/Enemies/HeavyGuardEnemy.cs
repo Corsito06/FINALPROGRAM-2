@@ -1,7 +1,8 @@
 public class HeavyGuardEnemy : EnemyBase
 {
-    private void Reset()
+    protected override void Reset()
     {
+        base.Reset();
         maxHealth = 300f;
         moveSpeed = 3f;
         aggroRange = 22f;
