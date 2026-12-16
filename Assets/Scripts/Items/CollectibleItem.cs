@@ -1,19 +1,30 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Collider))]
 public abstract class CollectibleItem : MonoBehaviour
 {
     [SerializeField] protected float rotationSpeed = 60f;
 
     private bool hasBeenCollected;
 
+    protected virtual void Reset()
+    {
+        EnsureTriggerCollider();
+    }
+
     protected virtual void Awake()
     {
+        EnsureTriggerCollider();
+    }
+
+    private void EnsureTriggerCollider()
+    {
         Collider itemCollider = GetComponent<Collider>();
-        if (itemCollider != null)
+        if (itemCollider == null)
         {
-            itemCollider.isTrigger = true;
+            itemCollider = gameObject.AddComponent<BoxCollider>();
         }
+
+        itemCollider.isTrigger = true;
     }
 
     protected virtual void Update()

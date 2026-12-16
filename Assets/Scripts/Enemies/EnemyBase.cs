@@ -46,6 +46,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     public Animator animator;
     public AudioSource audioSource;
     public AudioClip attackClip;
+    [SerializeField] private AudioClip walkClip = null;
+    [SerializeField] private AudioClip deathClip = null;
+    [SerializeField] private float walkStepInterval = 0.65f;
     public GameObject dropPrefab;
     public GameObject[] lootPrefabs;
 
@@ -62,6 +65,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     protected Vector3 guardPosition;
 
     private Coroutine attackCoroutine;
+    private AudioSource walkAudioSource;
+    private float walkStepTimer;
     private bool hasSpeedParameter;
     private bool hasAttackParameter;
 
@@ -84,6 +89,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             {
                 audioSource = gameObject.AddComponent<AudioSource>();
                 audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 1f;
             }
         }
 
@@ -105,11 +111,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         StopAllCoroutines();
         isAttacking = false;
         attackCoroutine = null;
+        StopWalkAudio();
     }
 
     protected virtual void Start()
     {
         CacheAnimatorParameters();
+        EnsureWalkAudioSource();
 
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
         if (playerObject != null)
@@ -163,6 +171,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         {
             StopAgent();
             UpdateAnimatorSpeed(0f);
+            StopWalkAudio();
             return;
         }
 
@@ -183,6 +192,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         float currentSpeed = !isAttacking && agent != null && agent.enabled ? agent.velocity.magnitude : 0f;
         UpdateAnimatorSpeed(currentSpeed);
+        HandleWalkAudio(currentSpeed);
     }
 
     private void UpdateAnimatorSpeed(float speed)
@@ -473,6 +483,14 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         attackCoroutine = null;
         StopAgent();
         UpdateAnimatorSpeed(0f);
+        StopWalkAudio();
+
+        if (audioSource != null)
+        {
+            audioSource.Stop();
+        }
+
+        PlayDetachedAudio(deathClip, transform.position);
 
         if (agent != null)
         {
@@ -498,6 +516,104 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
         }
 
         Destroy(gameObject, destroyDelay);
+    }
+
+    private void EnsureWalkAudioSource()
+    {
+        if (walkClip == null || walkAudioSource != null)
+        {
+            return;
+        }
+
+        walkAudioSource = gameObject.AddComponent<AudioSource>();
+        CopyAudioSourceSettings(audioSource, walkAudioSource);
+        walkAudioSource.playOnAwake = false;
+        walkAudioSource.loop = false;
+    }
+
+    private void HandleWalkAudio(float currentSpeed)
+    {
+        if (walkClip == null)
+        {
+            return;
+        }
+
+        if (currentSpeed <= 0.15f)
+        {
+            StopWalkAudio();
+            return;
+        }
+
+        EnsureWalkAudioSource();
+        if (walkAudioSource == null)
+        {
+            return;
+        }
+
+        walkStepTimer -= Time.deltaTime;
+        if (walkStepTimer <= 0f && !walkAudioSource.isPlaying)
+        {
+            walkAudioSource.clip = walkClip;
+            walkAudioSource.Play();
+            walkStepTimer = Mathf.Max(walkStepInterval, walkClip.length);
+        }
+    }
+
+    private void StopWalkAudio()
+    {
+        if (walkAudioSource != null && walkAudioSource.isPlaying)
+        {
+            walkAudioSource.Stop();
+        }
+
+        walkStepTimer = 0f;
+    }
+
+    private void PlayDetachedAudio(AudioClip clip, Vector3 position)
+    {
+        if (clip == null)
+        {
+            return;
+        }
+
+        GameObject tempAudioObject = new GameObject("EnemyDeathAudio");
+        tempAudioObject.transform.position = position;
+
+        AudioSource tempSource = tempAudioObject.AddComponent<AudioSource>();
+        CopyAudioSourceSettings(audioSource, tempSource);
+        tempSource.playOnAwake = false;
+        tempSource.loop = false;
+        tempSource.clip = clip;
+        tempSource.Play();
+
+        Destroy(tempAudioObject, clip.length + 0.1f);
+    }
+
+    private void CopyAudioSourceSettings(AudioSource source, AudioSource target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        if (source == null)
+        {
+            target.spatialBlend = 1f;
+            return;
+        }
+
+        target.outputAudioMixerGroup = source.outputAudioMixerGroup;
+        target.volume = source.volume;
+        target.pitch = source.pitch;
+        target.spatialBlend = source.spatialBlend;
+        if (source.rolloffMode != AudioRolloffMode.Custom)
+        {
+            target.rolloffMode = source.rolloffMode;
+        }
+        target.minDistance = source.minDistance;
+        target.maxDistance = source.maxDistance;
+        target.dopplerLevel = source.dopplerLevel;
+        target.spread = source.spread;
     }
 
     private void SpawnLoot()

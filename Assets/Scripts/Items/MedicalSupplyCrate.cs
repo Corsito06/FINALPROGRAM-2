@@ -1,6 +1,5 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Collider))]
 public class MedicalSupplyCrate : MonoBehaviour
 {
     public float healAmount = 35f;
@@ -14,16 +13,30 @@ public class MedicalSupplyCrate : MonoBehaviour
 
     public bool IsCollected => isCollected;
 
+    private void Reset()
+    {
+        EnsureTriggerCollider();
+    }
+
     private void Awake()
     {
-        if (collectOnTrigger)
+        EnsureTriggerCollider();
+    }
+
+    private void EnsureTriggerCollider()
+    {
+        if (!collectOnTrigger)
         {
-            Collider crateCollider = GetComponent<Collider>();
-            if (crateCollider != null)
-            {
-                crateCollider.isTrigger = true;
-            }
+            return;
         }
+
+        Collider crateCollider = GetComponent<Collider>();
+        if (crateCollider == null)
+        {
+            crateCollider = gameObject.AddComponent<BoxCollider>();
+        }
+
+        crateCollider.isTrigger = true;
     }
 
     private void OnTriggerEnter(Collider other)

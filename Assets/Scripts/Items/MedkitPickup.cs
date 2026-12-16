@@ -5,8 +5,9 @@ public class MedkitPickup : CollectibleItem
     public float healAmount = 8f;
     public bool collectWhenFullHealth = true;
 
-    private void Reset()
+    protected override void Reset()
     {
+        base.Reset();
         healAmount = 8f;
         collectWhenFullHealth = true;
     }
