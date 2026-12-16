@@ -154,7 +154,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             agent.stoppingDistance = Mathf.Max(0.5f, attackRange * 0.75f);
         }
 
-        currentState = aggroRange <= 0f ? EnemyState.Persecucion : EnemyState.Patrulla;
+        currentState = (isProvoked || aggroRange <= 0f) ? EnemyState.Persecucion : EnemyState.Patrulla;
     }
 
     private void CacheAnimatorParameters()
@@ -485,7 +485,20 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         if (currentState == EnemyState.Patrulla && playerTransform != null)
         {
-            isProvoked = true;
+            Provoke();
+        }
+    }
+
+    public void Provoke()
+    {
+        if (currentState == EnemyState.Muerto)
+        {
+            return;
+        }
+
+        isProvoked = true;
+        if (currentState == EnemyState.Patrulla)
+        {
             currentState = EnemyState.Persecucion;
         }
     }

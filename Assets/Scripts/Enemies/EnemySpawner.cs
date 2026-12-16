@@ -6,12 +6,14 @@ using UnityEngine.AI;
 public class EnemySpawner : MonoBehaviour
 {
     public GameObject enemyPrefab;
+    public GameObject[] enemyPrefabs;
     public Transform spawnPoint;
     public float initialDelay = 1.5f;
     public float spawnInterval = 5f;
     public int maxAliveEnemies = 4;
     public int maxGlobalEnemies = 0;
     public float spawnRadius = 0f;
+    public bool chasePlayerImmediately = true;
 
     private readonly List<GameObject> spawnedEnemies = new List<GameObject>();
 
@@ -52,17 +54,54 @@ public class EnemySpawner : MonoBehaviour
 
             bool canSpawnLocal = spawnedEnemies.Count < maxAliveEnemies;
             bool canSpawnGlobal = maxGlobalEnemies <= 0 || EnemyBase.ActiveEnemyCount < maxGlobalEnemies;
+            GameObject prefabToSpawn = GetEnemyPrefabToSpawn();
 
-            if (enemyPrefab != null && canSpawnLocal && canSpawnGlobal)
+            if (prefabToSpawn != null && canSpawnLocal && canSpawnGlobal)
             {
-                SpawnEnemy();
+                SpawnEnemy(prefabToSpawn);
             }
 
             yield return new WaitForSeconds(spawnInterval);
         }
     }
 
-    private void SpawnEnemy()
+    private GameObject GetEnemyPrefabToSpawn()
+    {
+        if (enemyPrefabs != null && enemyPrefabs.Length > 0)
+        {
+            int validCount = 0;
+            for (int i = 0; i < enemyPrefabs.Length; i++)
+            {
+                if (enemyPrefabs[i] != null)
+                {
+                    validCount++;
+                }
+            }
+
+            if (validCount > 0)
+            {
+                int targetIndex = Random.Range(0, validCount);
+                for (int i = 0; i < enemyPrefabs.Length; i++)
+                {
+                    if (enemyPrefabs[i] == null)
+                    {
+                        continue;
+                    }
+
+                    if (targetIndex == 0)
+                    {
+                        return enemyPrefabs[i];
+                    }
+
+                    targetIndex--;
+                }
+            }
+        }
+
+        return enemyPrefab;
+    }
+
+    private void SpawnEnemy(GameObject prefabToSpawn)
     {
         Transform origin = spawnPoint != null ? spawnPoint : transform;
         Vector3 randomOffset = Vector3.zero;
@@ -79,7 +118,15 @@ public class EnemySpawner : MonoBehaviour
             targetPosition = hit.position;
         }
 
-        GameObject enemyObject = Instantiate(enemyPrefab, targetPosition, origin.rotation);
+        GameObject enemyObject = Instantiate(prefabToSpawn, targetPosition, origin.rotation);
+        if (chasePlayerImmediately)
+        {
+            EnemyBase enemy = enemyObject.GetComponent<EnemyBase>();
+            if (enemy != null)
+            {
+                enemy.Provoke();
+            }
+        }
         spawnedEnemies.Add(enemyObject);
     }
 
