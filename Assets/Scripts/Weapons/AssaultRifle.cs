@@ -8,11 +8,13 @@ public class AssaultRifle : Weapon
     public Vector3 reloadTiltEuler = new Vector3(28f, 0f, -22f);
     public float reloadTiltSpeed = 10f;
 
+    private PlayerController playerController;
     private Quaternion originalLocalRotation;
 
     protected override void Awake()
     {
         base.Awake();
+        playerController = GetComponentInParent<PlayerController>();
         originalLocalRotation = transform.localRotation;
 
         if (audioSource == null)
@@ -66,6 +68,10 @@ public class AssaultRifle : Weapon
         {
             audioSource.PlayOneShot(shootClip);
         }
+        else if (playerController != null)
+        {
+            playerController.PlayShootSound();
+        }
     }
 
     protected override void OnReloadStarted()
@@ -73,6 +79,10 @@ public class AssaultRifle : Weapon
         if (audioSource != null && reloadClip != null)
         {
             audioSource.PlayOneShot(reloadClip);
+        }
+        else if (playerController != null)
+        {
+            playerController.PlayReloadSound();
         }
     }
 }

@@ -19,11 +19,17 @@ public class PlayerController : MonoBehaviour
     public float sprintStepInterval = 0.32f;
     public float footstepVolume = 0.7f;
 
+    [SerializeField] private AudioClip footstepClip = null;
+    [SerializeField] private AudioClip shootClip = null;
+    [SerializeField] private AudioClip reloadClip = null;
+    [SerializeField] private float weaponAudioVolume = 1f;
+
     private CharacterController characterController;
     private Vector3 verticalVelocity;
     private float xRotation;
     private float adrenalineSpeedMultiplier = 1f;
     private float footstepTimer = 0.08f;
+    private AudioSource loopFootstepAudioSource;
     private Coroutine adrenalineCoroutine;
 
     public float WalkSpeed => walkSpeed;
@@ -38,15 +44,12 @@ public class PlayerController : MonoBehaviour
             weaponManager = GetComponentInChildren<WeaponManager>();
         }
 
-        if (footstepAudioSource == null)
-        {
-            footstepAudioSource = GetComponent<AudioSource>();
-            if (footstepAudioSource == null)
-            {
-                footstepAudioSource = gameObject.AddComponent<AudioSource>();
-                footstepAudioSource.playOnAwake = false;
-            }
-        }
+        EnsureFootstepAudioSource();
+    }
+
+    private void OnDisable()
+    {
+        StopLoopingFootstep();
     }
 
     private void Start()
@@ -61,6 +64,7 @@ public class PlayerController : MonoBehaviour
     {
         if (GameManager.Instance != null && !GameManager.Instance.IsPlaying)
         {
+            StopLoopingFootstep();
             return;
         }
 
@@ -137,7 +141,15 @@ public class PlayerController : MonoBehaviour
 
         if (!isMovingOnGround)
         {
+            StopLoopingFootstep();
             footstepTimer = 0.08f;
+            return;
+        }
+
+        if (loopFootstepAudioSource != null && loopFootstepAudioSource.isPlaying)
+        {
+            loopFootstepAudioSource.volume = footstepVolume;
+            loopFootstepAudioSource.pitch = isSprinting ? 1.15f : 1f;
             return;
         }
 
@@ -150,23 +162,112 @@ public class PlayerController : MonoBehaviour
         footstepTimer -= Time.deltaTime;
         if (footstepTimer <= 0f)
         {
-            PlayFootstep();
+            PlayFootstep(isSprinting);
             footstepTimer = interval;
         }
     }
 
-    private void PlayFootstep()
+    private void PlayFootstep(bool isSprinting)
     {
-        if (footstepAudioSource == null || grassFootstepClips == null || grassFootstepClips.Length == 0)
+        AudioClip clip = GetFootstepClip();
+        if (clip == null)
         {
             return;
         }
 
-        int randomIndex = Random.Range(0, grassFootstepClips.Length);
-        AudioClip clip = grassFootstepClips[randomIndex];
-        if (clip != null)
+        if (clip.length > 1f)
+        {
+            EnsureLoopFootstepAudioSource();
+            if (loopFootstepAudioSource != null)
+            {
+                loopFootstepAudioSource.clip = clip;
+                loopFootstepAudioSource.volume = footstepVolume;
+                loopFootstepAudioSource.pitch = isSprinting ? 1.15f : 1f;
+                loopFootstepAudioSource.Play();
+            }
+            return;
+        }
+
+        EnsureFootstepAudioSource();
+        if (footstepAudioSource != null)
         {
             footstepAudioSource.PlayOneShot(clip, footstepVolume);
+        }
+    }
+
+    private AudioClip GetFootstepClip()
+    {
+        if (grassFootstepClips != null && grassFootstepClips.Length > 0)
+        {
+            int randomIndex = Random.Range(0, grassFootstepClips.Length);
+            if (grassFootstepClips[randomIndex] != null)
+            {
+                return grassFootstepClips[randomIndex];
+            }
+        }
+
+        return footstepClip;
+    }
+
+    private void EnsureFootstepAudioSource()
+    {
+        if (footstepAudioSource == null)
+        {
+            footstepAudioSource = GetComponent<AudioSource>();
+            if (footstepAudioSource == null)
+            {
+                footstepAudioSource = gameObject.AddComponent<AudioSource>();
+                footstepAudioSource.playOnAwake = false;
+            }
+        }
+    }
+
+    private void EnsureLoopFootstepAudioSource()
+    {
+        EnsureFootstepAudioSource();
+
+        if (loopFootstepAudioSource == null)
+        {
+            loopFootstepAudioSource = gameObject.AddComponent<AudioSource>();
+            loopFootstepAudioSource.playOnAwake = false;
+            loopFootstepAudioSource.loop = false;
+            if (footstepAudioSource != null)
+            {
+                loopFootstepAudioSource.outputAudioMixerGroup = footstepAudioSource.outputAudioMixerGroup;
+                loopFootstepAudioSource.spatialBlend = footstepAudioSource.spatialBlend;
+            }
+        }
+    }
+
+    private void StopLoopingFootstep()
+    {
+        if (loopFootstepAudioSource != null && loopFootstepAudioSource.isPlaying)
+        {
+            loopFootstepAudioSource.Stop();
+        }
+    }
+
+    public void PlayShootSound()
+    {
+        PlayWeaponClip(shootClip);
+    }
+
+    public void PlayReloadSound()
+    {
+        PlayWeaponClip(reloadClip);
+    }
+
+    private void PlayWeaponClip(AudioClip clip)
+    {
+        if (clip == null)
+        {
+            return;
+        }
+
+        EnsureFootstepAudioSource();
+        if (footstepAudioSource != null)
+        {
+            footstepAudioSource.PlayOneShot(clip, weaponAudioVolume);
         }
     }
 
